@@ -7,8 +7,8 @@ The name is the only personal detail prefilled. Maisa can add her own informatio
 ## Features
 
 - Home/about, education, skills, research, publications, projects, experience, achievements, contact details and social links.
-- Responsive navigation, light/dark themes, reduced-motion-aware animations, project links, images, CV PDF download, and SEO-friendly pre-rendered HTML.
-- Admin panel at `/admin/`: edit profile, add/edit/duplicate/reorder/delete entries, upload images and a PDF, manage media, save browser drafts, preview, import/export JSON and publish.
+- Responsive navigation, light/dark themes, reduced-motion-aware animations, project links, images, a dedicated CV section and PDF download, and SEO-friendly pre-rendered HTML.
+- Admin panel at `/admin/`: edit profile and dedicated CV section, add/edit/duplicate/reorder/delete entries, upload images and a PDF, manage media, save browser drafts, preview, import/export JSON and publish.
 - Static public pages; publishing commits `data/content.json` to `main` on GitHub. Git-connected hosting automatically rebuilds it.
 - No scrolling logo strip, "Currently" section, or EmailJS/contact form. A direct email link and editable contact details remain.
 - Credentials and GitHub access stay on the server; signed, expiring, HTTP-only sessions; same-origin checks and stale-content protection. There are no plaintext passwords or access tokens in the public source.
@@ -27,7 +27,7 @@ Open http://127.0.0.1:3000 and http://127.0.0.1:3000/admin/.
 
 ## Set up Maisa's admin login and publishing
 
-This repository is not deployed yet. Before deployment, choose a unique strong password and create the server-side hash:
+The production site is at https://maisa-alam.vercel.app. To rotate the admin password or configure a new environment, choose a unique strong password and create the server-side hash:
 
 ```sh
 npm run credentials
@@ -42,7 +42,7 @@ Enter the desired password when prompted (input is hidden). The script creates a
 
 To use the originally requested login, enter the requested password in the hidden credential prompt. The password was not committed and must be configured privately by the owner. Use a stronger unique password for a public production deployment, and rotate any password that has been shared in chat. The server uses a per-instance login throttle; for deployment also configure a persistent rate-limiting firewall rule for `POST /api/admin` if available.
 
-### Vercel (when ready to deploy)
+### Vercel configuration
 
 1. Import this repository into Vercel. The included `vercel.json` selects the build and static output; Node.js API functions provide the server-side admin.
 2. Add the four values above under project Settings → Environment Variables (production; preview only if required). Add optional `SITE_URL` as your canonical https URL, without a trailing slash.
