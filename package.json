@@ -1,0 +1,1 @@
+{"name":"maisa-alam-portfolio","version":"1.0.0","private":true,"type":"module","engines":{"node":">=20"},"scripts":{"build":"node scripts/build.mjs","dev":"node scripts/dev.mjs","test":"node --test tests/*.test.mjs","credentials":"node scripts/credentials.mjs"}}

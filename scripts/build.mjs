@@ -1,0 +1,18 @@
+import {readFile,mkdir,writeFile,cp,rm} from 'node:fs/promises';
+import {renderMain,esc} from '../lib/render.mjs';
+import {validateContent} from '../lib/schema.mjs';
+const d=validateContent(JSON.parse(await readFile(new URL('../data/content.json',import.meta.url),'utf8')),{strict:true});
+const out=new URL('../dist/',import.meta.url);
+await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
+await cp(new URL('../public/',import.meta.url),out,{recursive:true});
+for(const f of ['schema.mjs','render.mjs'])await cp(new URL('../lib/'+f,import.meta.url),new URL(f,out));
+const title=d.profile.name+' | Portfolio';
+const desc=(d.profile.headline||d.profile.bio||'Personal portfolio of '+d.profile.name).slice(0,160);
+const escapeJson=x=>JSON.stringify(x).replace(/</g,'\\u003c');
+const base=process.env.SITE_URL?.replace(/\/$/,'')||'';
+const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(desc)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:type" content="website">'+(base?'<link rel="canonical" href="'+esc(base)+'/">':'')+'<meta name="theme-color" content="#faf9fe"><script type="application/ld+json">'+escapeJson({'@context':'https://schema.org','@type':'Person',name:d.profile.name,description:desc,sameAs:d.profile.socials.map(s=>s.url),...(base?{url:base+'/'}:{})})+'</script><link rel="stylesheet" href="/styles.css"></head><body><div id="app">'+renderMain(d)+'</div><script type="module" src="/app.mjs"></script></body></html>';
+await writeFile(new URL('index.html',out),html);
+await writeFile(new URL('content.json',out),JSON.stringify(d));
+await writeFile(new URL('robots.txt',out),'User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n'+(base?'Sitemap: '+base+'/sitemap.xml\n':''));
+if(base)await writeFile(new URL('sitemap.xml',out),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+esc(base)+'/</loc></url></urlset>');
+console.log('Built portfolio and admin into dist/.');
