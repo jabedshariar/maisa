@@ -10,6 +10,18 @@
     "contactIntro": "",
     "socials": []
   },
+  "visibility": {
+    "home": true,
+    "education": true,
+    "skills": true,
+    "research": true,
+    "publications": true,
+    "projects": true,
+    "experience": true,
+    "achievements": true,
+    "cv": false,
+    "contact": true
+  },
   "education": [],
   "skills": [],
   "research": [],
