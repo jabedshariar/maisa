@@ -1,4 +1,4 @@
-import {sections,profileFields,socialFields,validateContent,safeUrl} from '../schema.mjs';
+import {sections,visibilitySections,normalizeVisibility,profileFields,socialFields,validateContent,safeUrl} from '../schema.mjs';
 import {esc} from '../render.mjs';
 const root=document.querySelector('#admin'),DRAFT='maisa-draft-v1';
 let content, revision, publishedRevision, tab='profile', publishConfigured=false, dirty=false, busy=false, message='';
@@ -32,6 +32,10 @@ function fieldsHTML(values,fields,scope){
 }
 function rowHTML(item,fields,scope,index,total){return '<div class="editor-row"><div class="row-head"><h3>'+esc(item.title||item.label||'New entry')+'</h3><div class="actions"><button class="mini" data-row="'+scope+'" data-act="up" '+(index===0?'disabled':'')+'>↑</button><button class="mini" data-row="'+scope+'" data-act="down" '+(index===total-1?'disabled':'')+'>↓</button><button class="mini" data-row="'+scope+'" data-act="duplicate">Duplicate</button><button class="mini danger" data-row="'+scope+'" data-act="delete">Delete</button></div></div>'+fieldsHTML(item,fields,scope)+'</div>';}
 function tabContent(){
+ if(tab==='visibility'){
+  const visibility=normalizeVisibility(content.visibility);
+  return '<section class="panel"><h2>Section visibility</h2><p class="status">Check the sections you want to show on your public portfolio. Uncheck to hide a section and its navigation link without deleting its content. You can still edit hidden sections and restore them at any time.</p><fieldset class="visibility-grid"><legend class="admin-label">Show on public website</legend>'+Object.entries(visibilitySections).map(([key,label])=>'<label class="visibility-option"><input type="checkbox" data-visibility="'+esc(key)+'" '+(visibility[key]?'checked':'')+'><span>'+esc(label)+'</span></label>').join('')+'</fieldset><p class="status">Use Preview to review your selection, then Publish to apply it to the live website.</p></section>';
+ }
  if(tab==='profile')return '<section class="panel"><h2>Profile</h2>'+fieldsHTML(content.profile,profileFields.filter(([key])=>key!=='cv'),'profile')+'</section><section class="panel"><div class="panel-head"><h2>Social links</h2><button class="button secondary" data-add="socials">+ Add link</button></div>'+content.profile.socials.map((s,i)=>rowHTML(s,socialFields,'socials-'+i,i,content.profile.socials.length)).join('')+'</section>';
  if(tab==='cv'){
   const url=safeUrl(content.profile.cv,{pdf:true});
@@ -39,13 +43,13 @@ function tabContent(){
  }
  if(tab==='media'){
   let items=[['Profile photo',content.profile.photo,'profile','photo'],['CV / résumé',content.profile.cv,'profile','cv']];
-  for(const [key,rows] of Object.entries(content))if(key!=='profile')rows.forEach((r,i)=>{if(r.image)items.push([r.title,r.image,key+'-'+i,'image']);});
+  for(const key of Object.keys(sections))content[key].forEach((r,i)=>{if(r.image)items.push([r.title,r.image,key+'-'+i,'image']);});
   return '<section class="panel"><h2>Media library</h2><p class="status">Media is managed directly on the profile or entry that uses it. Remove a file here, or edit its entry to replace it.</p>'+items.filter(x=>x[1]).map(([label,url,scope,key])=>'<div class="editor-row"><h3>'+esc(label)+'</h3>'+(key==='cv'?'<p>PDF / CV</p>':'<img class="upload-preview" src="'+esc(safeUrl(url,{media:true}))+'" alt="">')+'<button class="mini danger" data-clear="'+scope+'-'+key+'">Remove</button></div>').join('')+'<p class="status">Images and PDFs count toward the 3 MB total content limit.</p></section>';
  }
  if(tab==='backup')return '<section class="panel"><h2>Backup & restore</h2><p class="status">Export a JSON copy of your draft or restore a backup file. Restoring is local until you publish.</p><div class="actions"><button class="button primary" id="export">Export backup</button><button class="button secondary" id="import">Import backup</button><input type="file" accept="application/json,.json" id="import-file" class="file-input"><button class="mini danger" id="reset">Discard draft & reload</button></div></section>';
  const spec=sections[tab],rows=content[tab];return '<section class="panel"><div class="panel-head"><h2>'+esc(spec.label)+'</h2><button class="button secondary" data-add="'+tab+'">+ Add '+esc(spec.singular.toLowerCase())+'</button></div>'+(rows.length?rows.map((x,i)=>rowHTML(x,spec.fields,tab+'-'+i,i,rows.length)).join(''):'<p class="empty-admin">No entries yet. Add your first '+esc(spec.singular.toLowerCase())+'.</p>')+'</section>';
 }
-const navs=[['profile','Profile & contact'],...Object.entries(sections).map(([k,v])=>[k,v.label]),['cv','CV / résumé'],['media','Media'],['backup','Backup & restore']];
+const navs=[['profile','Profile & contact'],['visibility','Section visibility'],...Object.entries(sections).map(([k,v])=>[k,v.label]),['cv','CV / résumé'],['media','Media'],['backup','Backup & restore']];
 function render(){root.innerHTML='<div class="admin-layout"><aside class="sidebar"><a class="brand" href="/"><span class="brand-icon">MA</span>Portfolio admin</a><nav aria-label="Admin sections">'+navs.map(([k,label])=>'<button type="button" data-tab="'+k+'" class="'+(tab===k?'selected':'')+'">'+esc(label)+(sections[k]?'<span>'+content[k].length+'</span>':'')+'</button>').join('')+'</nav><a class="site-link" href="/" target="_blank" rel="noopener">Open public portfolio ↗</a></aside><main class="workspace"><header class="admin-top"><div><h1>'+esc(navs.find(x=>x[0]===tab)[1])+'</h1><span class="save-indicator">'+(dirty?'Unsaved draft':'Up to date')+'</span></div><div class="actions"><button class="mini" id="toggle-theme">◐ Theme</button><button class="button secondary" id="preview">Preview</button><button class="button primary" id="publish" '+(!publishConfigured?'disabled title="GitHub token not configured"':'')+'>Publish</button><button class="mini" id="logout">Sign out</button></div></header><div id="notice" class="notice" role="status">'+esc(message||(!publishConfigured?'Publishing is not configured. You can edit, preview and export drafts until a server-side GitHub token is added.':''))+'</div><div id="editor">'+tabContent()+'</div><p class="admin-footer">Drafts stay in this browser until you publish. Published changes appear after the hosting build finishes.</p></main></div>';}
 function target(scope){if(scope==='profile')return content.profile;const [key,i]=scope.split('-');return key==='socials'?content.profile.socials[Number(i)]:content[key]?.[Number(i)];}
 function array(key){return key==='socials'?content.profile.socials:content[key];}
@@ -58,7 +62,14 @@ async function imageFile(file){
 function readDataURL(file){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
 root.addEventListener('input',e=>{let t=e.target;if(t.dataset.scope&&t.dataset.key){target(t.dataset.scope)[t.dataset.key]=t.value;markDirty();}});
 root.addEventListener('change',async e=>{
- const t=e.target;if(t.dataset.upload&&t.files?.length){try{const f=t.files[0];let val;if(t.accept==='application/pdf'){if(f.type!=='application/pdf'||f.size>1_800_000)throw new Error('Choose a PDF smaller than 1.8 MB.');val=await readDataURL(f);}else val=await imageFile(f);updateByID(t.dataset.upload,val);render();}catch(err){status(err.message,true);}}
+ const t=e.target;
+ if(Object.hasOwn(visibilitySections,t.dataset.visibility||'')){
+  content.visibility=normalizeVisibility(content.visibility);
+  content.visibility[t.dataset.visibility]=t.checked;
+  markDirty();
+  return;
+ }
+ if(t.dataset.upload&&t.files?.length){try{const f=t.files[0];let val;if(t.accept==='application/pdf'){if(f.type!=='application/pdf'||f.size>1_800_000)throw new Error('Choose a PDF smaller than 1.8 MB.');val=await readDataURL(f);}else val=await imageFile(f);updateByID(t.dataset.upload,val);render();}catch(err){status(err.message,true);}}
  if(t.id==='import-file'&&t.files?.length){try{const d=JSON.parse(await t.files[0].text());content=validateContent(d.content||d,{strict:true});markDirty();render();status('Backup restored locally. Preview before publishing.');}catch(err){status(err.message,true);}}
 });
 root.addEventListener('click',async e=>{
@@ -73,7 +84,7 @@ root.addEventListener('click',async e=>{
  if(b.id==='import')document.querySelector('#import-file').click();
  if(b.id==='reset'&&confirm('Discard local draft and reload published content?')){localStorage.removeItem(DRAFT);await start();}
  if(b.id==='logout'){try{await request('logout');login(true);}catch(err){status(err.message,true);}}
- if(b.id==='publish'&&!busy){if(!confirm('Publish all draft changes to the live portfolio?'))return;busy=true;b.disabled=true;status('Publishing…');try{for(const [key,rows] of Object.entries(content))if(key!=='profile'&&rows.some(r=>!r.title.trim()))throw new Error('Every entry needs a title. Fill or delete incomplete entries.');const clean=validateContent(content,{strict:true});const result=await request('publish',{content:clean,revision});content=clean;revision=publishedRevision=result.revision;dirty=false;localStorage.removeItem(DRAFT);message='Published successfully. Hosting will rebuild after the GitHub commit.';render();}catch(err){status(err.message,true);}finally{busy=false;b.disabled=!publishConfigured;}}
+ if(b.id==='publish'&&!busy){if(!confirm('Publish all draft changes to the live portfolio?'))return;busy=true;b.disabled=true;status('Publishing…');try{for(const key of Object.keys(sections))if(content[key].some(r=>!r.title.trim()))throw new Error('Every entry needs a title. Fill or delete incomplete entries.');const clean=validateContent(content,{strict:true});const result=await request('publish',{content:clean,revision});content=clean;revision=publishedRevision=result.revision;dirty=false;localStorage.removeItem(DRAFT);message='Published successfully. Hosting will rebuild after the GitHub commit.';render();}catch(err){status(err.message,true);}finally{busy=false;b.disabled=!publishConfigured;}}
 });
-async function start(){try{const d=await request();if(!d.authenticated){login(d.configured);return;}publishConfigured=d.publishConfigured;content=d.content;revision=publishedRevision=d.revision;dirty=false;message='';const draft=readDraft();if(draft?.content){if(draft.revision===revision){content=draft.content;dirty=true;message='Restored your local draft.';}else{message='A local draft exists for an older published revision. Export it from browser storage before overwriting; the current published version is loaded.';}}render();}catch(err){login();status(err.message,true);}}
+async function start(){try{const d=await request();if(!d.authenticated){login(d.configured);return;}publishConfigured=d.publishConfigured;content=d.content;revision=publishedRevision=d.revision;dirty=false;message='';const draft=readDraft();if(draft?.content){if(draft.revision===revision){content=draft.content;content.visibility=normalizeVisibility(content.visibility);dirty=true;message='Restored your local draft.';}else{message='A local draft exists for an older published revision. Export it from browser storage before overwriting; the current published version is loaded.';}}render();}catch(err){login();status(err.message,true);}}
 start();
