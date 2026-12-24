@@ -19,7 +19,7 @@
     "projects": true,
     "experience": true,
     "achievements": true,
-    "cv": false,
+    "cv": true,
     "contact": true
   },
   "education": [],
