@@ -66,3 +66,44 @@ test('all sections can be hidden without invalid links or exposing hidden profil
  assert.equal(data.profile.bio,'Hidden biography');
  assert.equal(publicContent(data).profile.bio,'');
 });
+
+test('all content fields optional, including the name and entry titles',()=>{
+ const original = {
+  profile:{name:'',socials:[{label:'' ,url:'https://example.org/social'},{label:'Coming soon'},{label:'',url:''}]},
+  projects:[{description:'Description only'},{image:'data:image/png;base64,YWJj'},{}],
+  education:[{organization:'University'}],
+  publications:[{url:'https://example.org/paper'}],
+  skills:[{category:'Engineering'}]
+ };
+ const clean=validateContent(original,{strict:true});
+ assert.equal(clean.profile.name,'');
+ assert.equal(clean.projects.length,3);
+ assert.equal(clean.projects[0].title,'');
+ assert.equal(clean.projects[0].description,'Description only');
+ const restored=validateContent(JSON.parse(JSON.stringify(clean)),{strict:true});
+ assert.deepEqual(restored,clean);
+ assert.equal(restored.profile.socials.length,3);
+ assert.equal(restored.education[0].organization,'University');
+ const out=publicContent(restored);
+ assert.equal(out.projects.length,2);
+ assert.equal(out.profile.socials.length,2);
+ const html=renderMain(restored);
+ assert.ok(html.includes('Description only'));
+ assert.ok(html.includes('data:image/png;base64,YWJj'));
+ assert.ok(html.includes('University'));
+ assert.ok(html.includes('example.org/paper'));
+ assert.ok(html.includes('Coming soon'));
+ assert.ok(html.includes('https://example.org/social'));
+ assert.ok(html.includes('Welcome to my portfolio.'));
+ assert.ok(!html.includes('<h3></h3>'));
+ assert.ok(!html.includes('href=""'));
+ assert.equal(clean.projects.length,3);
+});
+test('a completely empty content submission is valid without deleting empty rows',()=>{
+ const clean=validateContent({profile:{},experience:[{}]},{strict:true});
+ assert.equal(clean.profile.name,'');
+ assert.equal(clean.experience.length,1);
+ assert.deepEqual(publicContent(clean).experience,[]);
+ assert.throws(()=>validateContent({profile:{email:'invalid'}},{strict:true}));
+ assert.throws(()=>validateContent({projects:[{url:'javascript:alert(1)'}]},{strict:true}));
+});

@@ -13,6 +13,10 @@ The name is the only personal detail prefilled. Maisa can add her own informatio
 - No scrolling logo strip, "Currently" section, or EmailJS/contact form. A direct email link and editable contact details remain.
 - Credentials and GitHub access stay on the server; signed, expiring, HTTP-only sessions; same-origin checks and stale-content protection. There are no plaintext passwords or access tokens in the public source.
 
+## Optional fields
+
+Every portfolio content field is optional. Entries can be saved without a title, and social links can be saved without a platform label or URL. Completely empty entries are retained in the editor but not displayed publicly. Non-empty links, emails and uploads still need to use supported safe formats and meet size limits. Admin login credentials remain required.
+
 ## Section visibility
 
 Use Admin → Section visibility to check or uncheck any public section (including Home / About, CV, and Contact). Preview the draft, then Publish. Hidden sections disappear from the public page, navigation, and related hero buttons; existing content stays available in the admin editor, GitHub content file, and backups. Check the section again and publish to restore it. Existing portfolios default to showing every section. Public build output excludes hidden section content, but hiding is not a privacy control: the repository and prior deployments may still contain the original data.
